@@ -21,3 +21,19 @@
    - Simulação de exfiltração de metadados em nuvem AWS (`169.254.169.254`).
 6. **Persistência Global de Progresso do Aluno (`ProgressProvider`):**
    - LocalStorage persistente gravando flags resolvidas, XP acumulado, subida dinâmica de nível e cálculo em tempo real na barra de navegação superior.
+
+## Versão Atual: v1.3.0 (Dezembro 2026)
+
+### ✅ Entregas Concluídas (Sprint UX, Novos Labs & Gamificação Conectada)
+1. **Novos Sandboxes Práticos:**
+   - **XSS Playground (`XssPlaygroundSandbox`):** Simulador de Reflected XSS, Bypass de WAF (`<img onerror>` / `<svg onload>`) e exfiltração de cookie de sessão.
+   - **Stack & Buffer Overflow Visualizer (`StackOverflowVisualizer`):** Mapa interativo da stack x86_64 (`buffer[64]`, `saved RBP`, `RIP`) com redirecionamento para `secret_admin()`.
+2. **Briefing Didático no `LabWorkspace` + Validação Server-Side:**
+   - Abas *Missão*, *Teoria & Defesa* (Red + Blue Team) e *Cheatsheet* de payloads/comandos.
+   - Rota `/api/validate-flag` para validação de flags no servidor.
+3. **Perfil, Ranking Dinâmico & Filtros:**
+   - Página `/perfil` com edição de handle, matriz de habilidades por categoria, badges e histórico de flags.
+   - Leaderboard dinâmico em `/ranking` e filtros/busca em `/desafios` e `/trilhas`.
+4. **Fórum Interativo, Menu Mobile & `Ctrl+K`:**
+   - Criação de tópicos/scripts e upvotes persistidos em `localStorage`, filtros por categoria e busca.
+   - Command Palette (`Ctrl+K`) e drawer responsivo no `Navbar`.

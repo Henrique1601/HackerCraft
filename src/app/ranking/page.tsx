@@ -1,8 +1,35 @@
+"use client";
+
+import { useMemo } from "react";
 import { Navbar } from "@/components/Navbar";
-import { MOCK_LEADERBOARD, INITIAL_PROFILE } from "@/data/user";
-import { Trophy, Award, Medal, Flame, Shield, Globe } from "lucide-react";
+import { MOCK_LEADERBOARD } from "@/data/user";
+import { useUserProgress } from "@/context/ProgressContext";
+import { Trophy } from "lucide-react";
 
 export default function RankingPage() {
+  const { profile } = useUserProgress();
+
+  const dynamicLeaderboard = useMemo(() => {
+    const others = MOCK_LEADERBOARD.filter((u) => u.handle !== "neo_operator" && u.handle !== profile.handle);
+    const currentUser = {
+      rank: 0,
+      handle: profile.handle,
+      country: "BR",
+      level: profile.level,
+      xp: profile.currentXp,
+      solved: profile.solvedFlags,
+      badge: profile.unlockedBadges[profile.unlockedBadges.length - 1] || profile.rank.toUpperCase(),
+      isCurrentUser: true,
+    };
+
+    const merged = [
+      ...others.map((o) => ({ ...o, isCurrentUser: false })),
+      currentUser,
+    ].sort((a, b) => b.xp - a.xp);
+
+    return merged.map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+  }, [profile]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#07080c] text-slate-100 cyber-grid">
       <Navbar />
@@ -17,13 +44,13 @@ export default function RankingPage() {
             Leaderboard Global & Ranking CTF
           </h1>
           <p className="mt-3 text-slate-400 text-sm font-sans">
-            Pontuações atualizadas em tempo real com base nas flags capturadas, complexidade dos exploits criados e tempo de resolução dos desafios.
+            Pontuações atualizadas em tempo real conforme você resolve laboratórios, captura flags e sobe de nível na plataforma.
           </p>
         </div>
 
         {/* Podium Top 3 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
-          {MOCK_LEADERBOARD.slice(0, 3).map((user, idx) => (
+          {dynamicLeaderboard.slice(0, 3).map((user, idx) => (
             <div
               key={user.handle}
               className={`p-6 rounded-2xl bg-[#0c0f18]/90 border relative flex flex-col items-center text-center ${
@@ -46,9 +73,11 @@ export default function RankingPage() {
                 #{user.rank}
               </div>
 
-              <div className="text-xs font-mono font-bold text-slate-400 mb-1">{user.country} • LVL {user.level}</div>
+              <div className="text-xs font-mono font-bold text-slate-400 mb-1">
+                {user.country} • LVL {user.level}
+              </div>
               <h3 className="text-xl font-extrabold text-slate-100 mb-2">{user.handle}</h3>
-              
+
               <div className="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-emerald-400 mb-4">
                 {user.badge}
               </div>
@@ -72,11 +101,11 @@ export default function RankingPage() {
           </div>
 
           <div className="divide-y divide-slate-800/60 font-mono text-xs">
-            {MOCK_LEADERBOARD.map((user) => (
+            {dynamicLeaderboard.map((user) => (
               <div
                 key={user.handle}
                 className={`p-4 flex items-center justify-between transition ${
-                  user.handle === "neo_operator"
+                  user.isCurrentUser
                     ? "bg-emerald-950/30 border-l-2 border-emerald-500"
                     : "hover:bg-slate-900/40"
                 }`}
@@ -86,11 +115,15 @@ export default function RankingPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-200">{user.handle}</span>
-                      {user.handle === "neo_operator" && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold">VOCÊ</span>
+                      {user.isCurrentUser && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold">
+                          VOCÊ
+                        </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-500 font-sans">{user.badge}</span>
+                    <span className="text-[11px] text-slate-500 font-sans">
+                      LVL {user.level} • {user.badge}
+                    </span>
                   </div>
                 </div>
 
