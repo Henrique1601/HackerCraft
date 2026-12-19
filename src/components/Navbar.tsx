@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Terminal, Shield, Award, Bot, Zap, MessageSquare, Flame, ShieldAlert } from "lucide-react";
+import { Terminal, Shield, Award, Bot, Zap, MessageSquare, Flame, ShieldAlert, BookOpen } from "lucide-react";
 import { useUserProgress } from "@/context/ProgressContext";
 
 export function Navbar() {
@@ -36,6 +36,10 @@ export function Navbar() {
           <Link href="/trilhas" className="flex items-center gap-2 text-slate-300 hover:text-emerald-400 transition-colors">
             <Shield className="h-4 w-4 text-emerald-400" />
             Trilhas & Labs
+          </Link>
+          <Link href="/seguranca" className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 hover:text-cyan-200 hover:border-cyan-400 transition-colors">
+            <BookOpen className="h-4 w-4 text-cyan-400" />
+            Docs &amp; 14 Vetores
           </Link>
           <Link href="/malware-lab" className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-950/50 border border-rose-500/30 text-rose-300 hover:text-rose-200 hover:border-rose-400 transition-colors">
             <ShieldAlert className="h-4 w-4 text-rose-400" />

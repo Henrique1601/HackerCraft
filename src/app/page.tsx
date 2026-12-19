@@ -44,6 +44,14 @@ export default function Home() {
           </Link>
 
           <Link
+            href="/seguranca"
+            className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-300 font-semibold transition"
+          >
+            <BookOpen className="h-4 w-4 text-cyan-400" />
+            Docs &amp; 14 Vetores na Prática
+          </Link>
+
+          <Link
             href="/desafios"
             className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-slate-200 font-semibold transition"
           >
