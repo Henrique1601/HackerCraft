@@ -35,8 +35,11 @@ export interface Challenge {
   initialCode?: string;
   language?: "python" | "bash" | "c" | "sql";
   hints: string[];
+  theory?: string;
+  cheatsheet?: string[];
+  mitigation?: string;
   flag: string;
-  interactiveType: "terminal" | "code_editor" | "web_vulnerability" | "command_injection" | "reverse_engineering" | "crypto" | "idor_ssrf";
+  interactiveType: "terminal" | "code_editor" | "web_vulnerability" | "command_injection" | "reverse_engineering" | "crypto" | "idor_ssrf" | "xss_playground" | "stack_visualizer";
 }
 
 export const TRACKS: Track[] = [
@@ -71,6 +74,13 @@ export const TRACKS: Track[] = [
             objective: "Execute um port scan no alvo '10.10.13.37' para descobrir a porta vulnerável e ler a flag do banner do serviço.",
             terminalInitialText: "hacker@kali:~$ # Digite 'help' para ver os comandos disponíveis\nhacker@kali:~$ ",
             interactiveType: "terminal",
+            theory: "O reconhecimento de portas (Port Scanning) é a fase 1 de qualquer pentest. Com o Nmap, identificamos serviços expostos, versões de daemons e possíveis vetores de entrada antes de lançar qualquer exploit.",
+            cheatsheet: [
+              "nmap -sS -p- 10.10.13.37  # Varredura SYN furtiva em todas as 65535 portas",
+              "nmap -sV -sC -p 8888 10.10.13.37  # Detecção de versão e scripts NSE padrão",
+              "nc 10.10.13.37 8888  # Banner grabbing manual via Netcat"
+            ],
+            mitigation: "Feche portas não utilizadas no firewall (ufw/iptables), segmente serviços internos em VLANs privadas e desative banners detalhados de versão.",
             hints: [
               "Tente usar 'nmap 10.10.13.37' ou use 'scan 10.10.13.37'.",
               "Após encontrar a porta aberta (ex: 8888), use 'nc 10.10.13.37 <porta>' para ler o banner."
@@ -166,6 +176,38 @@ export const TRACKS: Track[] = [
               "No laboratório SSRF, a URL interna da AWS IAM metadata reside em http://169.254.169.254/latest/meta-data/iam/security-credentials/"
             ],
             flag: "FLAG{idor_privilege_escalation_and_metadata_ssrf_pwned}"
+          }
+        ]
+      },
+      {
+        id: "mod-xss-dom",
+        title: "Cross-Site Scripting (XSS) & WAF Bypass",
+        duration: "50 min",
+        xp: 450,
+        description: "Injete payloads JavaScript em páginas que refletem entrada do usuário sem encoding, contorne filtros WAF simples e exfiltre cookies de sessão.",
+        challenges: [
+          {
+            id: "chal-xss-dom",
+            slug: "xss-reflected-waf-bypass",
+            title: "XSS Reflected & Bypass de Filtro para Roubo de Cookie",
+            difficulty: "Médio",
+            category: "Web",
+            xp: 250,
+            description: "O mecanismo de busca interno reflete o termo pesquisado direto no HTML e usa uma blacklist ingênua contra <script> no Nível 2.",
+            objective: "Execute JavaScript no contexto da vítima para ler document.cookie (tente tanto no modo Reflected quanto no WAF Bypass).",
+            interactiveType: "xss_playground",
+            theory: "XSS ocorre quando dados não confiáveis entram no DOM sem sanitização ou HTML encoding. Isso permite que o atacante execute scripts no navegador da vítima, roube tokens sem HttpOnly e realize ações autenticadas.",
+            cheatsheet: [
+              "<script>alert(document.cookie)</script>",
+              "<img src=x onerror=\"alert(document.cookie)\">",
+              "<svg onload=\"alert(document.cookie)\">"
+            ],
+            mitigation: "Use auto-escaping do framework (React/Next escapam JSX por padrão), aplique Content-Security-Policy (CSP) e marque cookies de sessão com HttpOnly + Secure + SameSite.",
+            hints: [
+              "No modo Reflected, <script>alert(document.cookie)</script> funciona diretamente.",
+              "No modo WAF Bypass, a tag <script> é bloqueada: use event handlers como <img src=x onerror=\"alert(document.cookie)\">."
+            ],
+            flag: "FLAG{xss_dom_cookie_exfiltrated_2026}"
           }
         ]
       }
@@ -313,7 +355,14 @@ int main() {
             description: "Um binário compila uma função vulnerável 'gets()' sem checagem de tamanho no buffer de 64 bytes.",
             objective: "Calcule o offset exato de preenchimento até o registro RIP para pular direto para a função secret_admin().",
             terminalInitialText: "hacker@kali:~$ ./vuln_server\n[+] Buffer alocado em: 0x7fffffffe000 (Tamanho: 64 bytes)\n[?] Digite seu payload:\n",
-            interactiveType: "terminal",
+            interactiveType: "stack_visualizer",
+            theory: "Na arquitetura x86_64, variáveis locais (como char buffer[64]) ficam na Stack logo abaixo do RBP salvo e do endereço de retorno (RIP). Funções inseguras como gets() ou strcpy() não verificam limites, permitindo sobrescrever o RIP e sequestrar o fluxo de execução.",
+            cheatsheet: [
+              "python3 -c 'print(\"A\"*72 + \"\\x96\\x11\\x40\\x00\\x00\\x00\\x00\\x00\")'",
+              "64 bytes (buffer) + 8 bytes (saved RBP) = 72 bytes até o RIP",
+              "objdump -d ./vuln_server | grep secret_admin"
+            ],
+            mitigation: "Substitua gets()/strcpy() por fgets()/strncpy(), ative Stack Canaries (-fstack-protector-strong), NX/DEP e ASLR/PIE no compilador.",
             hints: [
               "Gere um padrão cíclico com 'msf-pattern_create -l 100'.",
               "Descubra em qual caractere o RIP foi sobrescrito (normalmente 72 bytes em arquiteturas 64-bit com RBP alinhado)."

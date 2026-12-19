@@ -7,6 +7,7 @@ interface ProgressContextType {
   profile: UserProfile;
   completeChallenge: (challengeId: string, xpEarned: number, badgeAwarded?: string) => boolean;
   isChallengeCompleted: (challengeId: string) => boolean;
+  updateHandle: (newHandle: string) => void;
   resetProgress: () => void;
 }
 
@@ -84,6 +85,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     return true;
   };
 
+  const updateHandle = (newHandle: string) => {
+    const clean = newHandle.trim().slice(0, 24);
+    if (!clean) return;
+    saveProfile({ ...profile, handle: clean });
+  };
+
   const resetProgress = () => {
     saveProfile(INITIAL_PROFILE);
   };
@@ -94,6 +101,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         profile: mounted ? profile : INITIAL_PROFILE,
         completeChallenge,
         isChallengeCompleted,
+        updateHandle,
         resetProgress
       }}
     >

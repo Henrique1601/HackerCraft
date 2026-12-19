@@ -8,12 +8,14 @@ import { CommandInjectionSandbox } from "@/components/CommandInjectionSandbox";
 import { ReverseEngineeringSandbox } from "@/components/ReverseEngineeringSandbox";
 import { CryptoSandbox } from "@/components/CryptoSandbox";
 import { IdorSsrfSandbox } from "@/components/IdorSsrfSandbox";
+import { XssPlaygroundSandbox } from "@/components/XssPlaygroundSandbox";
+import { StackOverflowVisualizer } from "@/components/StackOverflowVisualizer";
 import { AiHackerTutor } from "@/components/AiHackerTutor";
 import { useUserProgress } from "@/context/ProgressContext";
 import confetti from "canvas-confetti";
 import { 
-  ShieldAlert, Award, Lightbulb, CheckCircle2, ChevronRight, 
-  Terminal, Bot, Flag, AlertCircle, Code, Copy, Check 
+  Award, Lightbulb, CheckCircle2, ChevronRight, 
+  Bot, Flag, AlertCircle, Code, Copy, Check, BookOpen, ShieldCheck, TerminalSquare 
 } from "lucide-react";
 import Link from "next/link";
 
@@ -29,6 +31,7 @@ export function LabWorkspace({ challenge, trackTitle }: LabWorkspaceProps) {
   const [flagInput, setFlagInput] = useState("");
   const [isSolved, setIsSolved] = useState(alreadyCompleted);
   const [activeTab, setActiveTab] = useState<"workspace" | "tutor">("workspace");
+  const [briefingTab, setBriefingTab] = useState<"mission" | "theory" | "cheatsheet">("mission");
   const [showHints, setShowHints] = useState(false);
   const [submittedError, setSubmittedError] = useState(false);
   const [codeContent, setCodeContent] = useState(challenge.initialCode || "");
@@ -36,11 +39,28 @@ export function LabWorkspace({ challenge, trackTitle }: LabWorkspaceProps) {
 
   const handleFlagFound = (foundFlag: string) => {
     setFlagInput(foundFlag);
-    validateFlag(foundFlag);
+    void validateFlag(foundFlag);
   };
 
-  const validateFlag = (flagToValidate: string) => {
-    if (flagToValidate.trim() === challenge.flag) {
+  const validateFlag = async (flagToValidate: string) => {
+    let isValid = false;
+    try {
+      const res = await fetch("/api/validate-flag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId: challenge.id, flag: flagToValidate })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        isValid = Boolean(data.valid);
+      } else {
+        isValid = flagToValidate.trim() === challenge.flag;
+      }
+    } catch {
+      isValid = flagToValidate.trim() === challenge.flag;
+    }
+
+    if (isValid) {
       setIsSolved(true);
       setSubmittedError(false);
       completeChallenge(challenge.id, challenge.xp);
@@ -50,7 +70,7 @@ export function LabWorkspace({ challenge, trackTitle }: LabWorkspaceProps) {
           spread: 80,
           origin: { y: 0.6 }
         });
-      } catch (e) {
+      } catch {
         // Fallback seguro
       }
     } else {
@@ -125,38 +145,122 @@ export function LabWorkspace({ challenge, trackTitle }: LabWorkspaceProps) {
               {challenge.title}
             </h1>
 
-            <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-sans text-slate-300 space-y-1">
-              <div className="font-bold text-slate-100 font-mono text-[11px] uppercase tracking-wider text-emerald-400">
-                🎯 Objetivo da Operação:
-              </div>
-              <p className="leading-relaxed">{challenge.objective}</p>
+            {/* Briefing Sub-Tabs: Missão / Teoria & Mitigação / Cheatsheet */}
+            <div className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-3 text-[11px] font-mono">
+              <button
+                type="button"
+                onClick={() => setBriefingTab("mission")}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition ${
+                  briefingTab === "mission"
+                    ? "bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold"
+                    : "bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <Flag className="h-3 w-3" />
+                Missão
+              </button>
+              <button
+                type="button"
+                onClick={() => setBriefingTab("theory")}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition ${
+                  briefingTab === "theory"
+                    ? "bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 font-bold"
+                    : "bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <BookOpen className="h-3 w-3" />
+                Teoria & Defesa
+              </button>
+              <button
+                type="button"
+                onClick={() => setBriefingTab("cheatsheet")}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition ${
+                  briefingTab === "cheatsheet"
+                    ? "bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold"
+                    : "bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <TerminalSquare className="h-3 w-3" />
+                Cheatsheet
+              </button>
             </div>
 
-            <p className="text-xs text-slate-400 font-sans leading-relaxed">
-              {challenge.description}
-            </p>
+            {briefingTab === "mission" && (
+              <>
+                <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-sans text-slate-300 space-y-1">
+                  <div className="font-bold font-mono text-[11px] uppercase tracking-wider text-emerald-400">
+                    🎯 Objetivo da Operação:
+                  </div>
+                  <p className="leading-relaxed">{challenge.objective}</p>
+                </div>
 
-            {/* Hints Accordion */}
-            <div className="pt-2">
-              <button
-                onClick={() => setShowHints(!showHints)}
-                className="flex items-center gap-2 text-xs font-mono text-amber-400 hover:text-amber-300 font-semibold"
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                <span>{showHints ? "Ocultar Pistas Heurísticas" : "Precisa de ajuda? Revelar Dicas"}</span>
-              </button>
+                <p className="text-xs text-slate-400 font-sans leading-relaxed">
+                  {challenge.description}
+                </p>
 
-              {showHints && (
-                <div className="mt-3 p-3.5 rounded-lg bg-amber-950/20 border border-amber-500/30 space-y-2 text-xs text-amber-200/90 font-sans">
-                  {challenge.hints.map((hint, i) => (
-                    <div key={i} className="flex items-start gap-2">
-                      <span className="text-amber-400 font-mono font-bold">#{i + 1}:</span>
-                      <span>{hint}</span>
+                {/* Hints Accordion */}
+                <div className="pt-1">
+                  <button
+                    onClick={() => setShowHints(!showHints)}
+                    className="flex items-center gap-2 text-xs font-mono text-amber-400 hover:text-amber-300 font-semibold"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    <span>{showHints ? "Ocultar Pistas Heurísticas" : "Precisa de ajuda? Revelar Dicas"}</span>
+                  </button>
+
+                  {showHints && (
+                    <div className="mt-3 p-3.5 rounded-lg bg-amber-950/20 border border-amber-500/30 space-y-2 text-xs text-amber-200/90 font-sans">
+                      {challenge.hints.map((hint, i) => (
+                        <div key={i} className="flex items-start gap-2">
+                          <span className="text-amber-400 font-mono font-bold">#{i + 1}:</span>
+                          <span>{hint}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {briefingTab === "theory" && (
+              <div className="space-y-3 text-xs font-sans">
+                <div className="p-3.5 rounded-lg bg-cyan-950/20 border border-cyan-500/30 space-y-1.5">
+                  <div className="font-mono font-bold text-cyan-400 text-[11px] uppercase">
+                    Como a Vulnerabilidade Funciona
+                  </div>
+                  <p className="text-slate-300 leading-relaxed">
+                    {challenge.theory || `Em cenários reais de ${challenge.category}, atacantes analisam entradas não validadas e fluxos de controle para escalar privilégios ou extrair dados sensíveis.`}
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-lg bg-emerald-950/20 border border-emerald-500/30 space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-mono font-bold text-emerald-400 text-[11px] uppercase">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Como Mitigar (Blue Team)
+                  </div>
+                  <p className="text-slate-300 leading-relaxed">
+                    {challenge.mitigation || "Aplique validação estrita de entrada (allowlist), princípio do menor privilégio, sanitização contextual e testes automatizados de segurança no pipeline CI/CD."}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {briefingTab === "cheatsheet" && (
+              <div className="space-y-2 text-xs font-mono">
+                <div className="text-[11px] text-amber-400 font-bold uppercase">
+                  Comandos & Payloads de Referência:
+                </div>
+                <div className="space-y-2">
+                  {(challenge.cheatsheet && challenge.cheatsheet.length > 0
+                    ? challenge.cheatsheet
+                    : challenge.hints
+                  ).map((item, idx) => (
+                    <div key={idx} className="p-2.5 rounded bg-slate-950 border border-slate-800 text-emerald-300 break-all select-all">
+                      {item}
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Flag Submission Card */}
@@ -263,6 +367,20 @@ export function LabWorkspace({ challenge, trackTitle }: LabWorkspaceProps) {
 
               {challenge.interactiveType === "idor_ssrf" && (
                 <IdorSsrfSandbox
+                  onFlagFound={handleFlagFound}
+                  expectedFlag={challenge.flag}
+                />
+              )}
+
+              {challenge.interactiveType === "xss_playground" && (
+                <XssPlaygroundSandbox
+                  onFlagFound={handleFlagFound}
+                  expectedFlag={challenge.flag}
+                />
+              )}
+
+              {challenge.interactiveType === "stack_visualizer" && (
+                <StackOverflowVisualizer
                   onFlagFound={handleFlagFound}
                   expectedFlag={challenge.flag}
                 />
