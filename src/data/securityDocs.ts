@@ -3,7 +3,8 @@ export type SecurityCategory =
   | "Lógica & Pagamento"
   | "Segredos & Código"
   | "Injeção & IA"
-  | "Infra & Reversing";
+  | "Infra & Reversing"
+  | "Linux & Terminal CLI";
 
 export interface SecurityPracticeConfig {
   endpointOrTarget: string;
@@ -228,7 +229,7 @@ export async function POST(req: Request) {
       ],
       matchPattern: "(sk_|next_public|bearer|api_key)",
       vulnerableResponse:
-        "MATCH ENCONTRADO em _next/static/chunks/app.js:\nconst stripeKey = \"sk_live_51Nx92Kd89aJsK_EXPOSED_KEY\";\n// Qualquer visitante pode copiar essa chave!",
+        "MATCH ENCONTRADO em _next/static/chunks/app.js:\nconst stripeKey = \"EXEMPLO_CHAVE_API_VAZADA_NO_BUNDLE\";\n// Qualquer visitante pode copiar essa chave!",
       secureResponse:
         "0 segredos encontrados no bundle público.\nTodas as integrações passam por /api/checkout (Server-Side)."
     }
@@ -793,7 +794,7 @@ export async function GET(req: Request) {
       ],
       matchPattern: "(\\.\\./|etc/passwd|\\.env)",
       vulnerableResponse:
-        "HTTP 200 OK (Arquivo Sensível Lido!)\nDATABASE_URL=postgres://admin:SuperSecret@db:5432/prod\nJWT_SECRET=99182_master_key",
+        "HTTP 200 OK (Arquivo Sensível Lido!)\nDATABASE_URL=postgres://USER:EXEMPLO_SENHA@HOST:5432/prod\nJWT_SECRET=EXEMPLO_JWT_SECRET_VAZADO",
       secureResponse:
         "HTTP 400 Bad Request\n{\n  \"error\": \"Path Traversal bloqueado: caminho fora de /uploads.\"\n}"
     }
@@ -822,8 +823,8 @@ export async function GET(req: Request) {
 node_modules/
 .next/
 # Resultado no git log:
-+ DATABASE_URL=postgres://admin:admin123@prod.db:5432/app
-+ SECRET_KEY=sk_live_498a7c2e1ba`
++ DATABASE_URL=postgres://USER:EXEMPLO_SENHA@HOST:5432/app
++ SECRET_KEY=EXEMPLO_CHAVE_SECRETA_VAZADA`
     },
     howToPrevent: {
       checklist: [
@@ -853,7 +854,7 @@ SECRET_KEY="replace_with_your_secret"`
       ],
       matchPattern: "(git log|git show|git diff|\\.env)",
       vulnerableResponse:
-        "commit a84f21c (HEAD -> main)\n+ DATABASE_URL=postgres://admin:S3nhaF0rte@db.prod:5432/saas\n+ SECRET_KEY=sk_live_498a7c2e1ba\n+ SENHA_ADMIN=admin123",
+        "commit a84f21c (HEAD -> main)\n+ DATABASE_URL=postgres://USER:EXEMPLO_SENHA@HOST:5432/saas\n+ SECRET_KEY=EXEMPLO_CHAVE_SECRETA_VAZADA\n+ SENHA_ADMIN=EXEMPLO_SENHA_ADMIN",
       secureResponse:
         "Gitleaks Pre-Commit Hook: BLOQUEADO!\nArquivo '.env' listado no .gitignore e bloqueado por Push Protection."
     }
@@ -972,5 +973,287 @@ const rows = await db.product.findMany({
       secureCode: `// ✅ Validar domínio em allowlist e bloquear IPs privados após DNS lookup`
     },
     relatedLabHref: "/trilhas"
+  },
+  // Linux, Terminal CLI & Projetos de Segurança
+  {
+    id: "sec-17-horus-osint",
+    order: 17,
+    slug: "horus-osint-terminal",
+    isReelVector: false,
+    title: "Horus (6abd/horus) — OSINT, Enumeração & Forense no Terminal",
+    category: "Linux & Terminal CLI",
+    owasp: "OSINT & Reconhecimento",
+    severity: "Média",
+    xp: 120,
+    summary:
+      "Framework open-source em Python para inteligência em fontes abertas (OSINT) e forense digital no terminal. Reúne módulos de geolocalização IP (geolock), reconhecimento de domínio (recpull), extração EXIF de imagens, criptografia (Loki) e integração com Shodan/VirusTotal.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Clone o repositório oficial: git clone https://github.com/6abd/horus.git && cd horus.",
+        "Crie um ambiente virtual (python3 -m venv .venv), instale pip install -r requirements.txt e execute python3 horus.py.",
+        "Use 'apicon' para configurar chaves opcionais (Shodan/VirusTotal) ou rode módulos livres como 'geolock', 'recpull', 'exif' e 'mactrace'."
+      ],
+      vulnerableCode: `# Instalação e execução no Linux / Terminal
+git clone https://github.com/6abd/horus.git
+cd horus
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python3 horus.py
+# Dentro do prompt do Horus: digite 'geolock', 'recpull' ou 'exif'`
+    },
+    howToPrevent: {
+      checklist: [
+        "Remover metadados EXIF (GPS, modelo de câmera) de imagens antes de publicar em sites ou redes sociais.",
+        "Usar WHOIS Privacy nos domínios e evitar expor portas administrativas na internet (detectáveis pelo Shodan).",
+        "Nunca commitar o arquivo api_config.json do Horus com suas chaves pessoais em repositórios Git."
+      ],
+      secureCode: `# Limpando metadados EXIF de imagens no Linux antes de publicar
+sudo apt install libimage-exiftool-perl -y
+exiftool -all= foto-produto.jpg
+
+# Conferindo portas públicas expostas (superfície visível ao Shodan)
+ss -tulpn | grep LISTEN`
+    },
+    practice: {
+      endpointOrTarget: "horus@terminal:~/horus$",
+      method: "TERMINAL",
+      instruction:
+        "Simule a execução de um módulo do Horus no terminal (ex: 'python3 horus.py', 'geolock' ou 'exif').",
+      defaultInput: "python3 horus.py",
+      placeholder: "Digite: geolock, recpull, exif ou python3 horus.py",
+      hint: "Execute 'geolock', 'recpull' ou 'exif' para ver a saída do módulo.",
+      presetPayloads: [
+        { label: "Rodar geolock", value: "geolock" },
+        { label: "Rodar recpull", value: "recpull" },
+        { label: "Rodar exif", value: "exif" }
+      ],
+      matchPattern: "(horus|geolock|recpull|exif|apicon)",
+      vulnerableResponse:
+        "[Horus v1.2.7] Módulo executado!\nTarget: 45.33.32.156 | Country: US | ASN: AS63949 (Linode)\nEXIF encontrado em imagem pública: GPS Latitude 23°33'S, Device: iPhone 15.",
+      secureResponse:
+        "[Hardening Verificado]\nImagem sanitizada (0 tags EXIF/GPS) + Firewall bloqueando portas não essenciais no servidor."
+    }
+  },
+  {
+    id: "sec-18-torbot-osint",
+    order: 18,
+    slug: "torbot-darkweb-osint",
+    isReelVector: false,
+    title: "TorBot (DedSecInside/TorBot) — OSINT na Rede Tor & .onion",
+    category: "Linux & Terminal CLI",
+    owasp: "OSINT & Threat Intelligence",
+    severity: "Média",
+    xp: 120,
+    summary:
+      "Crawler OSINT open-source em Python para investigar serviços ocultos (.onion) através do proxy SOCKS5 local do Tor, mapeando links conectados e exportando grafos/JSON para análise de ameaças.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Garanta que o serviço Tor está ativo localmente no Linux (sudo systemctl start tor na porta 9050).",
+        "Clone https://github.com/DedSecInside/TorBot.git, crie a .venv e instale requirements.txt + pip install -e .",
+        "Execute python3 main.py -u http://<alvo>.onion --depth 2 para mapear links e salvar em JSON."
+      ],
+      vulnerableCode: `# Subindo o serviço Tor no Linux e rodando o TorBot
+sudo apt install tor -y && sudo systemctl start tor
+git clone https://github.com/DedSecInside/TorBot.git && cd TorBot
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && pip install -e .
+python3 main.py -u http://exemplo.onion --depth 2`
+    },
+    howToPrevent: {
+      checklist: [
+        "Monitorar menções da sua marca/domínio ou vazamentos de credenciais em fóruns de threat intelligence.",
+        "Manter isolamento de rede (VM ou container dedicado) ao inspecionar URLs desconhecidas e nunca baixar binários suspeitos.",
+        "Verificar se o proxy SOCKS5 local (127.0.0.1:9050) não está exposto em 0.0.0.0."
+      ],
+      secureCode: `# Verificar se o Tor está escutando APENAS em localhost (127.0.0.1)
+ss -tulnp | grep 9050
+# Saída esperada: 127.0.0.1:9050 (nunca 0.0.0.0:9050)`
+    },
+    practice: {
+      endpointOrTarget: "analyst@kali:~/TorBot$",
+      method: "TERMINAL",
+      instruction:
+        "Execute o TorBot apontando para um endereço .onion ou consulte a ajuda (--help).",
+      defaultInput: "python3 main.py --help",
+      placeholder: "python3 main.py -u http://target.onion --depth 2",
+      hint: "Use 'main.py -u' ou 'torbot -u' com um link .onion.",
+      presetPayloads: [
+        { label: "Rastrear .onion (depth 2)", value: "python3 main.py -u http://target.onion --depth 2" }
+      ],
+      matchPattern: "(torbot|main\\.py).*(\\.onion|--help|-u)",
+      vulnerableResponse:
+        "[TorBot v4.1.0] Tor SOCKS5 OK (Exit IP mascarado).\nCrawling depth=2 concluído: 14 links .onion mapeados e salvos em resultados/output.json.",
+      secureResponse:
+        "[OpSec Validado]\nProxy Tor isolado em 127.0.0.1:9050 e análise rodando em sandbox sem acesso à rede interna."
+    }
+  },
+  {
+    id: "sec-19-linux-recon-cli",
+    order: 19,
+    slug: "linux-recon-nmap-gobuster-curl",
+    isReelVector: false,
+    title: "Reconhecimento no Terminal Linux (Nmap, Gobuster & cURL)",
+    category: "Linux & Terminal CLI",
+    owasp: "OWASP A05: Security Misconfiguration",
+    severity: "Alta",
+    xp: 130,
+    summary:
+      "As ferramentas padrão de auditoria no terminal Linux para descobrir portas abertas, versões de serviços, diretórios ocultos e cabeçalhos HTTP expostos antes de qualquer ataque.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Mapeie portas e versões de serviços com Nmap (nmap -sV -sC <alvo>).",
+        "Enumere diretórios/rotas ocultas com Gobuster (gobuster dir -u https://alvo -w wordlist.txt).",
+        "Inspecione headers de resposta e vazamento de tecnologia (Server: nginx/1.18, X-Powered-By: Express) com curl -I."
+      ],
+      vulnerableCode: `# Auditoria ofensiva no terminal Linux
+nmap -sV -p 22,80,443,5432 10.10.13.37
+gobuster dir -u http://10.10.13.37 -w /usr/share/wordlists/dirb/common.txt
+curl -I http://10.10.13.37`
+    },
+    howToPrevent: {
+      checklist: [
+        "Fechar portas de banco de dados (5432, 3306, 6379) para a internet pública — aceitar apenas localhost/VPN.",
+        "Remover headers que revelam versões (poweredByHeader: false no Next.js, server_tokens off no Nginx).",
+        "Aplicar rate limiting e Fail2Ban contra enumeração agressiva de diretórios (404 flood)."
+      ],
+      secureCode: `# Hardening no Nginx (/etc/nginx/nginx.conf)
+server_tokens off;
+add_header X-Frame-Options "DENY";
+add_header X-Content-Type-Options "nosniff";
+
+# No Next.js (next.config.ts): poweredByHeader: false`
+    },
+    practice: {
+      endpointOrTarget: "pentester@linux:~$",
+      method: "TERMINAL",
+      instruction:
+        "Rode um comando de reconhecimento como 'nmap -sV 10.10.13.37', 'gobuster dir' ou 'curl -I'.",
+      defaultInput: "curl -I http://alvo.local",
+      placeholder: "nmap -sV 10.10.13.37",
+      hint: "Digite 'nmap', 'gobuster' ou 'curl -I'.",
+      presetPayloads: [
+        { label: "Nmap Service Scan", value: "nmap -sV 10.10.13.37" },
+        { label: "Gobuster Dir Scan", value: "gobuster dir -u http://alvo.local" }
+      ],
+      matchPattern: "(nmap|gobuster|curl\\s+-I)",
+      vulnerableResponse:
+        "PORT     STATE SERVICE  VERSION\n22/tcp   open  ssh      OpenSSH 8.2p1\n5432/tcp open  postgres PostgreSQL 14 (EXPOSTO!)\n/admin   (Status: 200) | /.env (Status: 200)",
+      secureResponse:
+        "PORT    STATE SERVICE\n443/tcp open  https (Headers sanitizados, 5432 filtrado, /admin retorna 403, rate-limit ativo)."
+    }
+  },
+  {
+    id: "sec-20-linux-hardening",
+    order: 20,
+    slug: "linux-hardening-ssh-ufw-fail2ban",
+    isReelVector: false,
+    title: "Hardening de Servidor Linux (SSH, UFW Firewall & Fail2Ban)",
+    category: "Linux & Terminal CLI",
+    owasp: "CIS Linux Benchmark / Infra Hardening",
+    severity: "Crítica",
+    xp: 140,
+    summary:
+      "Um servidor Linux recém-criado sofre milhares de tentativas de força bruta SSH por dia. Sem firewall (UFW), bloqueio automático (Fail2Ban) e SSH apenas por chave, o servidor cai em minutos.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Atacantes rodam força bruta automática na porta 22 contra o usuário root (hydra -l root -P rockyou.txt ssh://IP).",
+        "Verificam arquivos sensíveis com permissões erradas (chmod 777) ou serviços rodando como root sem necessidade."
+      ],
+      vulnerableCode: `# ❌ Configuração insegura padrão (/etc/ssh/sshd_config)
+PermitRootLogin yes
+PasswordAuthentication yes
+# Firewall UFW desativado: todas as portas abertas`
+    },
+    howToPrevent: {
+      checklist: [
+        "Desabilitar login de root e senha no SSH (PermitRootLogin no, PasswordAuthentication no) e usar chave Ed25519.",
+        "Ativar UFW liberando somente as portas necessárias (ufw allow 22/tcp, 80, 443 e ufw enable).",
+        "Instalar Fail2Ban para banir IPs após 5 tentativas falhas de login."
+      ],
+      secureCode: `# ✅ Hardening essencial em Ubuntu/Debian
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH && sudo ufw allow 443/tcp && sudo ufw enable
+
+sudo apt install fail2ban -y && sudo systemctl enable --now fail2ban
+
+# Em /etc/ssh/sshd_config:
+# PermitRootLogin no
+# PasswordAuthentication no`
+    },
+    practice: {
+      endpointOrTarget: "root@vps-linux:~#",
+      method: "TERMINAL",
+      instruction:
+        "Simule um ataque de força bruta SSH ('hydra ssh://...') ou verifique o firewall ('ufw status').",
+      defaultInput: "ufw status",
+      placeholder: "hydra -l root -P senhas.txt ssh://10.10.13.37",
+      hint: "Tente 'hydra' ou 'ssh root@' ou 'ufw status'.",
+      presetPayloads: [
+        { label: "Testar Brute Force SSH (hydra)", value: "hydra -l root -P senhas.txt ssh://10.10.13.37" },
+        { label: "Checar Firewall (ufw status)", value: "ufw status" }
+      ],
+      matchPattern: "(hydra|ssh\\s+root|ufw\\s+status|fail2ban)",
+      vulnerableResponse:
+        "[ALERTA] UFW inactive! Brute-force aceito: login root via senha permitido.\n[PWNED] Senha fraca encontrada em 4 segundos!",
+      secureResponse:
+        "[DEFESA ATIVA] Status: active (22/tcp ALLOW, resto DENY).\nPermitRootLogin no + PasswordAuthentication no + Fail2Ban baniu o IP atacante após 5 tentativas."
+    }
+  },
+  {
+    id: "sec-21-linux-logs-secrets",
+    order: 21,
+    slug: "linux-auditoria-logs-processos-gitleaks",
+    isReelVector: false,
+    title: "Auditoria de Logs, Processos & Secrets no Terminal (ss, journalctl, gitleaks)",
+    category: "Linux & Terminal CLI",
+    owasp: "OWASP A09: Security Logging & Monitoring",
+    severity: "Alta",
+    xp: 120,
+    summary:
+      "Como investigar invasões ao vivo no Linux analisando conexões suspeitas, logs de autenticação e varrendo repositórios Git locais com Gitleaks antes do push.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Invasores deixam reverse shells abertos ou mineradores ocultos rodando em segundo plano.",
+        "Se ninguém monitora /var/log/auth.log, journalctl ou conexões de saída (ss -tunap), o ataque passa despercebido por meses."
+      ],
+      vulnerableCode: `# Sinais típicos de comprometimento vistos no terminal:
+# Conexão reversa desconhecida para IP externo na porta 4444
+# Falhas repetidas de SSH no auth.log sem alerta`
+    },
+    howToPrevent: {
+      checklist: [
+        "Auditar conexões e processos ativos regularmente com ss -tunap e ps auxf.",
+        "Inspecionar falhas de autenticação com journalctl -u ssh -n 50 ou grep 'Failed password' /var/log/auth.log.",
+        "Rodar gitleaks detect antes de todo git push para barrar segredos acidentais."
+      ],
+      secureCode: `# Comandos de auditoria Blue Team no Linux
+ss -tunap                          # Conexões de rede + PID do processo
+journalctl -u ssh --since "1 hour ago"  # Logs recentes de acesso SSH
+gitleaks detect --source . -v      # Varredura de segredos no repo local`
+    },
+    practice: {
+      endpointOrTarget: "blue-team@linux:~$",
+      method: "TERMINAL",
+      instruction:
+        "Execute um comando de auditoria como 'ss -tunap', 'journalctl' ou 'gitleaks detect'.",
+      defaultInput: "ss -tunap",
+      placeholder: "gitleaks detect --source .",
+      hint: "Digite 'ss -tunap', 'journalctl' ou 'gitleaks'.",
+      presetPayloads: [
+        { label: "Auditar Conexões (ss -tunap)", value: "ss -tunap" },
+        { label: "Varrer Segredos (gitleaks)", value: "gitleaks detect --source ." }
+      ],
+      matchPattern: "(ss\\s+-|journalctl|gitleaks|auth\\.log)",
+      vulnerableResponse:
+        "ESTAB 10.10.13.37:49210 -> 185.x.x.x:4444 users:((\"nc\",pid=4120))\n[CRÍTICO] Reverse shell ativo detectado + 2 segredos expostos no histórico!",
+      secureResponse:
+        "[AUDITORIA LIMPA]\n0 conexões anômalas em ss -tunap | 0 segredos encontrados pelo Gitleaks | Logs centralizados OK."
+    }
   }
 ];

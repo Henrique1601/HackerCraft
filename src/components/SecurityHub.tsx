@@ -29,13 +29,14 @@ const CATEGORIES: SecurityCategory[] = [
   "Lógica & Pagamento",
   "Segredos & Código",
   "Injeção & IA",
-  "Infra & Reversing"
+  "Infra & Reversing",
+  "Linux & Terminal CLI"
 ];
 
 export function SecurityHub() {
   const { isChallengeCompleted, completeChallenge } = useUserProgress();
 
-  const [filter, setFilter] = useState<FilterMode>("reel14");
+  const [filter, setFilter] = useState<FilterMode>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>(SECURITY_TOPICS[0].id);
   const [activeTab, setActiveTab] = useState<"docs" | "code" | "practice">("practice");
@@ -137,7 +138,7 @@ export function SecurityHub() {
             <span>BASE DE CONHECIMENTO &amp; SIMULADOR PRÁTICO (ATAQUE + DEFESA)</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-100">
-            Documentação Completa &amp; Os 14 Vetores de Segurança na Prática
+            Documentação Completa: 14 Vetores Web, Terminal &amp; Linux
           </h1>
           <p className="text-sm text-slate-400 leading-relaxed">
             Entenda como cada vulnerabilidade funciona por dentro, compare o código{" "}
