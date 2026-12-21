@@ -22,7 +22,7 @@ import {
 import { SECURITY_TOPICS, SecurityCategory, SecurityTopic } from "@/data/securityDocs";
 import { useUserProgress } from "@/context/ProgressContext";
 
-type FilterMode = "all" | "reel14" | SecurityCategory;
+type FilterMode = "all" | "reel14" | "linux" | SecurityCategory;
 
 const CATEGORIES: SecurityCategory[] = [
   "Acesso & Auth",
@@ -57,7 +57,15 @@ export function SecurityHub() {
     const q = searchQuery.trim().toLowerCase();
     return SECURITY_TOPICS.filter((topic) => {
       if (filter === "reel14" && !topic.isReelVector) return false;
-      if (filter !== "all" && filter !== "reel14" && topic.category !== filter) return false;
+      if (filter === "linux" && topic.category !== "Linux & Terminal CLI") return false;
+      if (
+        filter !== "all" &&
+        filter !== "reel14" &&
+        filter !== "linux" &&
+        topic.category !== filter
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         topic.title.toLowerCase().includes(q) ||
@@ -71,8 +79,10 @@ export function SecurityHub() {
   const selectedTopic: SecurityTopic =
     SECURITY_TOPICS.find((t) => t.id === selectedId) ?? SECURITY_TOPICS[0];
 
-  const reelTopics = useMemo(() => SECURITY_TOPICS.filter((t) => t.isReelVector), []);
-  const completedReelCount = reelTopics.filter((t) => isChallengeCompleted(t.id)).length;
+  const practicalTopics = useMemo(() => SECURITY_TOPICS.filter((t) => Boolean(t.practice)), []);
+  const completedPracticalCount = practicalTopics.filter((t) =>
+    isChallengeCompleted(t.id)
+  ).length;
 
   const handleSelectTopic = (topic: SecurityTopic) => {
     setSelectedId(topic.id);
@@ -99,7 +109,7 @@ export function SecurityHub() {
         matched: false,
         mode: simMode,
         output:
-          "HTTP 200 OK (Requisição normal)\nNenhum comportamento anômalo ou vetor de ataque detectado neste input. Tente usar um payload ofensivo ou veja a Dica."
+          "HTTP 200 OK (Requisição normal)\nNenhum vetor de ataque detectado neste input. Use um payload rápido ou clique em Ver Dica."
       });
       return;
     }
@@ -129,101 +139,129 @@ export function SecurityHub() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header Banner */}
-      <div className="p-6 rounded-2xl bg-[#0c0f18] border border-emerald-950/70 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-500/30 text-emerald-400 text-xs font-mono">
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>BASE DE CONHECIMENTO &amp; SIMULADOR PRÁTICO (ATAQUE + DEFESA)</span>
+    <div className="flex flex-col gap-5">
+      {/* Clean Header */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-[#0b0e16] border border-slate-800/90 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="text-xs font-mono text-emerald-400 uppercase tracking-wider">
+            Documentação &amp; Simulador Prático
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-100">
-            Documentação Completa: 14 Vetores Web, Terminal &amp; Linux
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">
+            Segurança Web, Terminal &amp; Linux
           </h1>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Entenda como cada vulnerabilidade funciona por dentro, compare o código{" "}
-            <span className="text-rose-400 font-semibold">vulnerável</span> com o{" "}
-            <span className="text-emerald-400 font-semibold">blindado</span> e teste os ataques ao
-            vivo no simulador para ganhar XP.
+            {SECURITY_TOPICS.length} guias completos com código vulnerável vs. blindado e simulador
+            interativo para testar ataques e defesas na prática.
           </p>
         </div>
 
-        {/* Progress Widget */}
-        <div className="p-4 rounded-xl bg-[#080a10] border border-slate-800 min-w-[240px] font-mono">
+        {/* Minimal Progress Widget */}
+        <div className="p-3.5 rounded-xl bg-[#07090e] border border-slate-800 min-w-[230px] font-mono">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>14 Vetores Dominados</span>
+            <span>Labs Praticados</span>
             <span className="text-emerald-400 font-bold">
-              {completedReelCount} / {reelTopics.length}
+              {completedPracticalCount} / {practicalTopics.length}
             </span>
           </div>
-          <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500"
+              className="h-full bg-emerald-500 transition-all duration-500"
               style={{
-                width: `${Math.round((completedReelCount / Math.max(1, reelTopics.length)) * 100)}%`
+                width: `${Math.round(
+                  (completedPracticalCount / Math.max(1, practicalTopics.length)) * 100
+                )}%`
               }}
             />
           </div>
-          <p className="text-[11px] text-slate-500 mt-2">
-            Execute o ataque no Modo Vulnerável para validar cada vetor.
-          </p>
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setFilter("reel14")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition border ${
-              filter === "reel14"
-                ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
-                : "bg-[#0c0f18] border-slate-800 text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            🔥 14 Vetores SaaS/Web
-          </button>
-          <button
-            onClick={() => setFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition border ${
-              filter === "all"
-                ? "bg-cyan-500/20 border-cyan-500 text-cyan-300"
-                : "bg-[#0c0f18] border-slate-800 text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Todos ({SECURITY_TOPICS.length})
-          </button>
-          {CATEGORIES.map((cat) => (
+      {/* Single-Row Filter & Search Bar */}
+      <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg bg-[#0b0e16] border border-slate-800 p-1 gap-1">
             <button
-              key={cat}
-              onClick={() => setFilter(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition border ${
-                filter === cat
-                  ? "bg-slate-800 border-slate-600 text-slate-100"
-                  : "bg-[#0c0f18] border-slate-800 text-slate-400 hover:text-slate-200"
+              onClick={() => setFilter("all")}
+              className={`px-3 py-1 rounded-md text-xs font-mono transition ${
+                filter === "all"
+                  ? "bg-slate-800 text-emerald-400 font-semibold"
+                  : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              {cat}
+              Todos ({SECURITY_TOPICS.length})
             </button>
-          ))}
+            <button
+              onClick={() => setFilter("reel14")}
+              className={`px-3 py-1 rounded-md text-xs font-mono transition ${
+                filter === "reel14"
+                  ? "bg-slate-800 text-emerald-400 font-semibold"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              14 Vetores Web
+            </button>
+            <button
+              onClick={() => setFilter("linux")}
+              className={`px-3 py-1 rounded-md text-xs font-mono transition ${
+                filter === "linux"
+                  ? "bg-slate-800 text-emerald-400 font-semibold"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Linux &amp; Terminal
+            </button>
+          </div>
+
+          <select
+            aria-label="Filtrar por categoria"
+            value={CATEGORIES.includes(filter as SecurityCategory) ? filter : ""}
+            onChange={(e) => setFilter((e.target.value as SecurityCategory) || "all")}
+            className="px-3 py-1.5 rounded-lg bg-[#0b0e16] border border-slate-800 text-xs font-mono text-slate-300 focus:outline-none focus:border-emerald-500"
+          >
+            <option value="">Todas as categorias</option>
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="relative min-w-[240px]">
-          <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="relative min-w-[240px] lg:w-72">
+          <Search className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar assunto, OWASP ou vetor..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-[#0c0f18] border border-slate-800 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+            placeholder="Buscar assunto, OWASP ou comando..."
+            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#0b0e16] border border-slate-800 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
       </div>
 
-      {/* Main Split View: Topic List + Interactive Detail */}
+      {/* Mobile Topic Quick-Picker */}
+      <div className="lg:hidden">
+        <select
+          aria-label="Selecionar tópico de segurança"
+          value={selectedTopic.id}
+          onChange={(e) => {
+            const found = SECURITY_TOPICS.find((t) => t.id === e.target.value);
+            if (found) handleSelectTopic(found);
+          }}
+          className="w-full px-3 py-2.5 rounded-xl bg-[#0b0e16] border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+        >
+          {filteredTopics.map((topic) => (
+            <option key={topic.id} value={topic.id}>
+              #{topic.order} — {topic.title}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Main Split View: Compact Docs Sidebar + Detail Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Sidebar List */}
-        <aside className="lg:col-span-4 flex flex-col gap-2 max-h-[720px] overflow-y-auto pr-1">
+        {/* Compact Docs Sidebar (Desktop) */}
+        <aside className="hidden lg:flex lg:col-span-4 flex-col gap-1 max-h-[680px] overflow-y-auto pr-1">
           {filteredTopics.map((topic) => {
             const isSelected = topic.id === selectedTopic.id;
             const isDone = isChallengeCompleted(topic.id);
@@ -232,57 +270,52 @@ export function SecurityHub() {
               <button
                 key={topic.id}
                 onClick={() => handleSelectTopic(topic)}
-                className={`text-left p-3.5 rounded-xl border transition-all ${
+                className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors flex items-start justify-between gap-2.5 ${
                   isSelected
-                    ? "bg-emerald-950/30 border-emerald-500/70 shadow-[0_0_20px_rgba(16,185,129,0.12)]"
-                    : "bg-[#0c0f18] border-slate-800/80 hover:border-slate-700"
+                    ? "bg-emerald-950/25 border-emerald-500/50 text-slate-100"
+                    : "bg-transparent border-transparent hover:bg-[#0b0e16] hover:border-slate-800/80 text-slate-400 hover:text-slate-200"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900 text-cyan-400 border border-slate-800">
-                    {topic.reelLabel ?? `#${topic.order} • ${topic.category}`}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {topic.xp > 0 && (
-                      <span className="text-[10px] font-mono text-amber-400">+{topic.xp} XP</span>
-                    )}
-                    {isDone && <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+                    <span className={isSelected ? "text-emerald-400" : "text-slate-500"}>
+                      {String(topic.order).padStart(2, "0")}
+                    </span>
+                    <span className="truncate">{topic.reelLabel ?? topic.category}</span>
+                  </div>
+                  <div className="text-xs font-medium leading-snug mt-0.5 line-clamp-2 text-inherit">
+                    {topic.title}
                   </div>
                 </div>
-                <div className="text-sm font-semibold text-slate-100 leading-snug">
-                  {topic.title}
-                </div>
-                <div className="text-[11px] text-slate-500 font-mono mt-1">{topic.owasp}</div>
+                {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-1" />}
               </button>
             );
           })}
           {filteredTopics.length === 0 && (
-            <div className="p-6 text-center text-xs text-slate-500 border border-slate-800 rounded-xl bg-[#0c0f18]">
+            <div className="p-6 text-center text-xs text-slate-500 border border-slate-800 rounded-xl bg-[#0b0e16]">
               Nenhum tópico encontrado para &ldquo;{searchQuery}&rdquo;.
             </div>
           )}
         </aside>
 
         {/* Right Detail Panel */}
-        <section className="lg:col-span-8 rounded-2xl bg-[#0c0f18] border border-slate-800 p-5 sm:p-6 flex flex-col gap-5">
-          {/* Topic Header */}
+        <section className="lg:col-span-8 rounded-2xl bg-[#0b0e16] border border-slate-800 p-5 sm:p-6 flex flex-col gap-5">
+          {/* Sober Topic Header */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/80 pb-4">
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
-                  {selectedTopic.category}
-                </span>
-                <span className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300">
-                  {selectedTopic.owasp}
-                </span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400">
+                <span>{selectedTopic.category}</span>
+                <span className="text-slate-700">•</span>
+                <span>{selectedTopic.owasp}</span>
+                <span className="text-slate-700">•</span>
                 <span
-                  className={`px-2 py-0.5 rounded border ${
+                  className={
                     selectedTopic.severity === "Crítica"
-                      ? "bg-rose-950/60 border-rose-500/40 text-rose-300"
+                      ? "text-rose-400"
                       : selectedTopic.severity === "Alta"
-                      ? "bg-amber-950/60 border-amber-500/40 text-amber-300"
-                      : "bg-slate-900 border-slate-700 text-slate-300"
-                  }`}
+                      ? "text-amber-400"
+                      : "text-slate-300"
+                  }
                 >
                   Severidade {selectedTopic.severity}
                 </span>
@@ -295,45 +328,45 @@ export function SecurityHub() {
             {selectedTopic.relatedLabHref && (
               <Link
                 href={selectedTopic.relatedLabHref}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 text-xs font-mono hover:bg-emerald-500/20 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-mono hover:border-emerald-500/50 transition"
               >
-                Abrir Lab Completo <ArrowUpRight className="h-3.5 w-3.5" />
+                Abrir Lab <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-slate-800/80 pb-3">
+          {/* Clean Underline Tabs */}
+          <div className="flex flex-wrap gap-1 border-b border-slate-800/80">
             {selectedTopic.practice && (
               <button
                 onClick={() => setActiveTab("practice")}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition ${
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold border-b-2 -mb-px transition ${
                   activeTab === "practice"
-                    ? "bg-emerald-500 text-slate-950"
-                    : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+                    ? "border-emerald-400 text-emerald-400"
+                    : "border-transparent text-slate-400 hover:text-slate-200"
                 }`}
               >
                 <Terminal className="h-3.5 w-3.5" />
-                Praticar Agora (Simulador)
+                Praticar
               </button>
             )}
             <button
               onClick={() => setActiveTab("code")}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold border-b-2 -mb-px transition ${
                 activeTab === "code"
-                  ? "bg-cyan-500 text-slate-950"
-                  : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  ? "border-emerald-400 text-emerald-400"
+                  : "border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               <Code2 className="h-3.5 w-3.5" />
-              Como Fazer vs Como Evitar (Código)
+              Código: Ataque vs Defesa
             </button>
             <button
               onClick={() => setActiveTab("docs")}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold border-b-2 -mb-px transition ${
                 activeTab === "docs"
-                  ? "bg-purple-500 text-white"
-                  : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  ? "border-emerald-400 text-emerald-400"
+                  : "border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -344,16 +377,15 @@ export function SecurityHub() {
           {/* TAB 1: PRACTICE SIMULATOR */}
           {activeTab === "practice" && selectedTopic.practice && (
             <div className="flex flex-col gap-4">
-              {/* Mode Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#07090e] border border-slate-800">
-                <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-cyan-300">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
+                  <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-200">
                     {selectedTopic.practice.method}
                   </span>
                   <span>{selectedTopic.practice.endpointOrTarget}</span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+                <div className="inline-flex items-center gap-1 bg-[#07090e] p-1 rounded-lg border border-slate-800">
                   <button
                     onClick={() => {
                       setSimMode("vulnerable");
@@ -366,7 +398,7 @@ export function SecurityHub() {
                     }`}
                   >
                     <Unlock className="h-3 w-3" />
-                    Alvo Vulnerável
+                    Vulnerável
                   </button>
                   <button
                     onClick={() => {
@@ -380,7 +412,7 @@ export function SecurityHub() {
                     }`}
                   >
                     <Lock className="h-3 w-3" />
-                    Alvo Blindado
+                    Blindado
                   </button>
                 </div>
               </div>
@@ -389,19 +421,19 @@ export function SecurityHub() {
 
               {/* Preset Payloads */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-mono text-slate-500">Payloads rápidos:</span>
+                <span className="text-[11px] font-mono text-slate-500">Exemplos:</span>
                 {selectedTopic.practice.presetPayloads.map((preset) => (
                   <button
                     key={preset.label}
                     onClick={() => handleRunSimulation(preset.value)}
-                    className="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-amber-300 transition"
+                    className="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-slate-300 hover:text-emerald-400 transition"
                   >
-                    ⚡ {preset.label}
+                    {preset.label}
                   </button>
                 ))}
                 <button
                   onClick={() => setShowHint((prev) => !prev)}
-                  className="ml-auto flex items-center gap-1 text-xs font-mono text-slate-400 hover:text-amber-300 transition"
+                  className="ml-auto flex items-center gap-1 text-xs font-mono text-slate-400 hover:text-slate-200 transition"
                 >
                   <Lightbulb className="h-3.5 w-3.5" />
                   {showHint ? "Ocultar Dica" : "Ver Dica"}
@@ -409,7 +441,7 @@ export function SecurityHub() {
               </div>
 
               {showHint && (
-                <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-500/30 text-xs text-amber-200 font-mono">
+                <div className="p-3 rounded-lg bg-slate-900/70 border border-slate-800 text-xs text-slate-300 font-mono">
                   💡 {selectedTopic.practice.hint}
                 </div>
               )}
@@ -424,7 +456,7 @@ export function SecurityHub() {
                     if (e.key === "Enter") handleRunSimulation();
                   }}
                   placeholder={selectedTopic.practice.placeholder}
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#06080d] border border-slate-700 text-sm font-mono text-emerald-300 focus:outline-none focus:border-emerald-500"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#07090e] border border-slate-800 text-sm font-mono text-emerald-300 focus:outline-none focus:border-emerald-500"
                 />
                 <button
                   onClick={() => handleRunSimulation()}
@@ -444,10 +476,10 @@ export function SecurityHub() {
                 <div
                   className={`p-4 rounded-xl border font-mono text-xs whitespace-pre-wrap leading-relaxed ${
                     !simResult.matched
-                      ? "bg-slate-950 border-slate-800 text-slate-300"
+                      ? "bg-[#07090e] border-slate-800 text-slate-300"
                       : simResult.mode === "vulnerable"
-                      ? "bg-rose-950/30 border-rose-500/50 text-rose-200"
-                      : "bg-emerald-950/30 border-emerald-500/50 text-emerald-200"
+                      ? "bg-rose-950/25 border-rose-500/40 text-rose-200"
+                      : "bg-emerald-950/25 border-emerald-500/40 text-emerald-200"
                   }`}
                 >
                   <div className="flex items-center gap-2 font-bold mb-2">
@@ -462,7 +494,7 @@ export function SecurityHub() {
                       {!simResult.matched
                         ? "Resposta Padrão do Servidor"
                         : simResult.mode === "vulnerable"
-                        ? `VULNERABILIDADE EXPLORADA! (+${selectedTopic.xp} XP registrados)`
+                        ? `VULNERABILIDADE EXPLORADA! (+${selectedTopic.xp} XP)`
                         : "ATAQUE BLOQUEADO PELA DEFESA!"}
                     </span>
                   </div>
@@ -475,22 +507,22 @@ export function SecurityHub() {
           {/* TAB 2: CODE COMPARISON */}
           {activeTab === "code" && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <div className="rounded-xl bg-[#07090e] border border-rose-500/30 p-4 flex flex-col gap-2">
+              <div className="rounded-xl bg-[#07090e] border border-slate-800 p-4 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-400">
                   <ShieldAlert className="h-4 w-4" />
-                  COMO ACONTECE (CÓDIGO VULNERÁVEL)
+                  COMO ACONTECE (VULNERÁVEL)
                 </div>
-                <pre className="text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed p-2 rounded bg-black/40">
+                <pre className="text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed p-2.5 rounded bg-black/40">
                   <code>{selectedTopic.howToExploit.vulnerableCode}</code>
                 </pre>
               </div>
 
-              <div className="rounded-xl bg-[#07090e] border border-emerald-500/30 p-4 flex flex-col gap-2">
+              <div className="rounded-xl bg-[#07090e] border border-slate-800 p-4 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-emerald-400">
                   <ShieldCheck className="h-4 w-4" />
-                  COMO EVITAR (CÓDIGO BLINDADO)
+                  COMO EVITAR (BLINDADO)
                 </div>
-                <pre className="text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed p-2 rounded bg-black/40">
+                <pre className="text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed p-2.5 rounded bg-black/40">
                   <code>{selectedTopic.howToPrevent.secureCode}</code>
                 </pre>
               </div>
@@ -499,19 +531,19 @@ export function SecurityHub() {
 
           {/* TAB 3: DOCUMENTATION & CHECKLIST */}
           {activeTab === "docs" && (
-            <div className="flex flex-col gap-5 text-sm">
+            <div className="flex flex-col gap-4 text-sm">
               <div className="p-4 rounded-xl bg-[#07090e] border border-slate-800">
-                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
                   O que é &amp; Impacto
                 </h3>
                 <p className="text-slate-200 leading-relaxed">{selectedTopic.summary}</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-rose-950/15 border border-rose-500/30">
+                <div className="p-4 rounded-xl bg-[#07090e] border border-slate-800">
                   <h3 className="text-xs font-mono font-bold text-rose-400 mb-3 flex items-center gap-1.5">
                     <Flame className="h-4 w-4" />
-                    COMO FAZER (PASSO A PASSO DO ATAQUE)
+                    COMO FAZER (PASSO A PASSO)
                   </h3>
                   <ol className="list-decimal list-inside space-y-2 text-xs text-slate-300 leading-relaxed">
                     {selectedTopic.howToExploit.steps.map((step, i) => (
@@ -520,10 +552,10 @@ export function SecurityHub() {
                   </ol>
                 </div>
 
-                <div className="p-4 rounded-xl bg-emerald-950/15 border border-emerald-500/30">
+                <div className="p-4 rounded-xl bg-[#07090e] border border-slate-800">
                   <h3 className="text-xs font-mono font-bold text-emerald-400 mb-3 flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4" />
-                    COMO EVITAR (CHECKLIST DE DEFESA)
+                    COMO EVITAR (CHECKLIST)
                   </h3>
                   <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
                     {selectedTopic.howToPrevent.checklist.map((item, i) => (
