@@ -1255,5 +1255,71 @@ gitleaks detect --source . -v      # Varredura de segredos no repo local`
       secureResponse:
         "[AUDITORIA LIMPA]\n0 conexões anômalas em ss -tunap | 0 segredos encontrados pelo Gitleaks | Logs centralizados OK."
     }
+  },
+  {
+    id: "sec-22-wifiphisher",
+    order: 22,
+    slug: "wifiphisher-evil-twin-auditoria-wifi",
+    isReelVector: false,
+    title: "Wifiphisher — Auditoria Wi-Fi (Evil Twin & Captive Portal)",
+    category: "Linux & Terminal CLI",
+    owasp: "Wireless Security / Social Engineering",
+    severity: "Alta",
+    xp: 140,
+    summary:
+      "Ferramenta open-source em Python para Linux (wifiphisher/wifiphisher) usada em testes autorizados de segurança Wi-Fi e conscientização. Ela cria um Access Point falso (Evil Twin) e exibe um portal cativo simulando páginas como atualização de firmware ou login OAuth — sem precisar quebrar a criptografia WPA/WPA2 por força bruta.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Requisito: Linux (Kali/Ubuntu) com adaptador Wi-Fi que suporte modo AP e Monitor (ou 2 placas: uma para AP -aI e outra para desautenticação -jI).",
+        "Instale no Linux: sudo apt install wifiphisher (ou via git clone https://github.com/wifiphisher/wifiphisher.git && sudo python3 setup.py install).",
+        "Execute no laboratório autorizado com 'sudo wifiphisher' (modo interativo) ou passando flags explícitas como '-aI', '-jI', '-e' (ESSID) e '-p' (cenário)."
+      ],
+      vulnerableCode: `# Instalação e uso em laboratório autorizado (Linux)
+sudo apt update && sudo apt install wifiphisher -y
+
+# Modo interativo (TUI)
+sudo wifiphisher
+
+# Modo direto com flags em ambiente de teste controlado:
+sudo wifiphisher -aI wlan0 -jI wlan1 -e "Lab-Corp-WiFi" -p firmware-upgrade`
+    },
+    howToPrevent: {
+      checklist: [
+        "Ativar WPA3-SAE ou 802.11w (Protected Management Frames / PMF) no roteador/AP para impedir quadros de desautenticação forjados.",
+        "Em redes corporativas, usar WPA2/WPA3-Enterprise (802.1X / EAP-TLS) com validação estrita de certificado do servidor RADIUS.",
+        "Implantar WIDS/WIPS para alertar sobre BSSIDs duplicados (Rogue APs) com o mesmo SSID.",
+        "Treinar usuários: roteadores reais nunca pedem senha do Wi-Fi em página web de 'atualização de firmware' ou 'plugin do navegador'."
+      ],
+      secureCode: `# ✅ Hardening de Rede Sem Fio (Defesa contra Evil Twin / Deauth)
+# 1. No AP / Roteador: habilitar WPA3-Personal (SAE) ou WPA2+WPA3 com PMF (802.11w = Required)
+# 2. Clientes corporativos: usar 802.1X (EAP-TLS) validando o certificado CA do servidor
+# 3. Detecção passiva no Linux com Kismet / airodump-ng monitorando BSSIDs estranhos:
+sudo kismet -c wlan0mon`
+    },
+    practice: {
+      endpointOrTarget: "auditor@kali-linux:~#",
+      method: "TERMINAL",
+      instruction:
+        "Simule o comando do Wifiphisher no laboratório (ex: 'sudo wifiphisher -e Lab-WiFi -p firmware-upgrade').",
+      defaultInput: "sudo wifiphisher --help",
+      placeholder: "sudo wifiphisher -aI wlan0 -jI wlan1 -e Lab-WiFi -p firmware-upgrade",
+      hint: "Use 'wifiphisher' com flags como '-e', '-p firmware-upgrade' ou '--help'.",
+      presetPayloads: [
+        {
+          label: "Simular Cenário firmware-upgrade",
+          value: "sudo wifiphisher -aI wlan0 -jI wlan1 -e Lab-WiFi -p firmware-upgrade"
+        },
+        {
+          label: "Simular Cenário oauth-login",
+          value: "sudo wifiphisher -e Lab-WiFi -p oauth-login"
+        }
+      ],
+      matchPattern: "wifiphisher",
+      vulnerableResponse:
+        "[Wifiphisher] Rede alvo sem PMF (802.11w desativado)!\nRogue AP 'Lab-WiFi' ativo em wlan0 + Captive Portal servido.\n[ALERTA LAB] Cliente desconectado via deauth conectou no Evil Twin e submeteu credencial no portal falso.",
+      secureResponse:
+        "[DEFESA WPA3 + PMF 802.11w ATIVA]\nQuadros de desautenticação sem assinatura rejeitados pelo cliente!\nWIDS detectou Rogue AP (BSSID desconhecido) e alertou o SOC."
+    }
   }
 ];
