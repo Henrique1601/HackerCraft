@@ -1321,5 +1321,98 @@ sudo kismet -c wlan0mon`
       secureResponse:
         "[DEFESA WPA3 + PMF 802.11w ATIVA]\nQuadros de desautenticação sem assinatura rejeitados pelo cliente!\nWIDS detectou Rogue AP (BSSID desconhecido) e alertou o SOC."
     }
+  },
+  {
+    id: "sec-23-bbot",
+    order: 23,
+    slug: "bbot-osint-asm-reconhecimento",
+    isReelVector: false,
+    title: "BBOT (blacklanternsecurity/bbot) — OSINT & Attack Surface Management",
+    category: "Linux & Terminal CLI",
+    owasp: "OSINT / Attack Surface Management",
+    severity: "Alta",
+    xp: 140,
+    summary:
+      "Scanner modular open-source em Python (Bighuge BLS OSINT Tool) inspirado no Spiderfoot para automação de Reconhecimento, Bug Bounty e Gestão de Superfície de Ataque (ASM). Descobre subdomínios, buckets expostos, repositórios .git, GraphQL introspection e segredos em JS.",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Instale no Linux/Kali com pipx: pipx install bbot.",
+        "Execute enumeração de subdomínios com 'bbot -t alvo.com -p subdomain-enum'.",
+        "Execute varredura web com 'bbot -t www.alvo.com -p web' (ativa módulos como badsecrets, bucket_amazon, git, graphql_introspection, js_unpacker e sslcert) e exporte em csv/json/txt."
+      ],
+      vulnerableCode: `# Instalação recomendada via pipx (Kali / Ubuntu)
+pipx install bbot
+
+# 1. Enumerar subdomínios
+bbot -t exemplo.com -p subdomain-enum
+
+# 2. Scanner Web completo (buckets, .git, GraphQL, JS, SSL)
+bbot -t www.exemplo.com -p web`
+    },
+    howToPrevent: {
+      checklist: [
+        "Remover ou bloquear acesso HTTP a diretórios sensíveis (/.git, /.env, /backup.zip) no servidor web.",
+        "Desabilitar GraphQL Introspection e playgrounds em ambiente de produção.",
+        "Aplicar política privada (Block Public Access) em buckets S3, Firebase, Google Cloud Storage e Azure Blob.",
+        "Auditar regularmente seus próprios subdomínios para eliminar registros DNS órfãos (Subdomain Takeover) e segredos em bundles JS."
+      ],
+      secureCode: `# ✅ Hardening contra exposição detectada por scanners ASM (BBOT)
+# 1. Bloquear .git e arquivos ocultos no Nginx:
+location ~ /\\. { deny all; return 404; }
+
+# 2. Desabilitar GraphQL introspection em produção:
+# introspection: process.env.NODE_ENV !== "production"`
+    },
+    practice: {
+      endpointOrTarget: "kali@kali:~$",
+      method: "TERMINAL",
+      instruction:
+        "Execute uma varredura do BBOT no alvo de teste (ex: 'bbot -t www.alvo.com -p web' ou '-p subdomain-enum').",
+      defaultInput: "bbot --help",
+      placeholder: "bbot -t www.alvo.com -p web",
+      hint: "Digite 'bbot -t' com '-p web' ou '-p subdomain-enum'.",
+      presetPayloads: [
+        { label: "Varredura Web (-p web)", value: "bbot -t www.alvo.com -p web" },
+        { label: "Subdomínios (-p subdomain-enum)", value: "bbot -t alvo.com -p subdomain-enum" }
+      ],
+      matchPattern: "bbot.*(-t|-p|subdomain|web|--help)",
+      vulnerableResponse:
+        "[BBOT] 18/18 módulos carregados (git, bucket_amazon, graphql_introspection, js_unpacker, badsecrets).\n[ACHADOS] dev.alvo.com exposto | /.git/HEAD acessível (200) | GraphQL introspection habilitado!",
+      secureResponse:
+        "[ASM BLINDADO]\n/.git bloqueado (404) | GraphQL introspection desativado em prod | Buckets privados | 0 segredos em JS."
+    }
+  },
+  {
+    id: "sec-24-security-books",
+    order: 24,
+    slug: "biblioteca-security-books-github",
+    isReelVector: false,
+    title: "Biblioteca Security-Books (mizazhaider-ceh/Security-Books)",
+    category: "Linux & Terminal CLI",
+    owasp: "Referência & Estudos em Cibersegurança",
+    severity: "Média",
+    xp: 60,
+    summary:
+      "Repositório público no GitHub (licença MIT) com mais de 160 livros, guias e cheat sheets em PDF cobrindo Ethical Hacking, Web Pentesting, Bug Bounty, Red/Blue Team, Análise de Malware, Linux e certificações (CEH, OSCP, CISSP, CISM).",
+    howToExploit: {
+      language: "bash",
+      steps: [
+        "Acesse https://github.com/mizazhaider-ceh/Security-Books ou clone o repositório localmente.",
+        "Explore os materiais por trilha: '+100 Linux Commands', 'Blue Team cheat Sheet.pdf', '100 Web PenTesting', 'API Security threats.pdf' e 'Bug Bounty Playbook'."
+      ],
+      vulnerableCode: `# Clonar biblioteca de estudos localmente
+git clone https://github.com/mizazhaider-ceh/Security-Books.git
+cd Security-Books
+ls -la`
+    },
+    howToPrevent: {
+      checklist: [
+        "Praticar técnicas aprendidas apenas em laboratórios autorizados (como o HackerCraft, Hack The Box, TryHackMe ou VMs locais).",
+        "Combinar leitura teórica com testes práticos de defesa (Blue Team) e correção de código."
+      ],
+      secureCode: `# ✅ Regra de Ouro do Estudo Ético:
+# Sempre valide permissões por escrito antes de testar qualquer alvo real.`
+    }
   }
 ];
